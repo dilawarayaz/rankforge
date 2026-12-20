@@ -1,0 +1,18 @@
+import { converge, surferWalk, iterate, initialRank } from "./lib/pagerank.ts";
+const nodes=[{id:"a",label:"A",x:0,y:0},{id:"b",label:"B",x:0,y:0},{id:"c",label:"C",x:0,y:0}];
+const edges=[{from:"a",to:"b"},{from:"b",to:"c"},{from:"c",to:"b"}];
+let pass=0, fail=0; const ok=(n:string,c:boolean)=>{c?pass++:fail++; console.log(c?"PASS":"FAIL",n)};
+const {rank,iterations}=converge(nodes,edges,0.85);
+ok("ranks sum to 1", Math.abs(Object.values(rank).reduce((s,v)=>s+v,0)-1)<1e-9);
+ok("b highest (2 in-links)", rank.b>rank.c && rank.c>rank.a);
+ok("converges <100 iters", iterations<100);
+const one=iterate(nodes,edges,initialRank(nodes),0.85);
+ok("one step sums to 1", Math.abs(Object.values(one).reduce((s,v)=>s+v,0)-1)<1e-9);
+const dangling=converge(nodes,[{from:"a",to:"b"}],0.85);
+ok("dangling nodes handled, sum 1", Math.abs(Object.values(dangling.rank).reduce((s,v)=>s+v,0)-1)<1e-9);
+const {visits}=surferWalk(nodes,edges,0.85,100000,7);
+ok("surfer visits sum", Object.values(visits).reduce((s,v)=>s+v,0)===100000);
+ok("surfer share approx pagerank b", Math.abs(visits.b/100000-rank.b)<0.02);
+const noLinks=converge(nodes,[],0.85);
+ok("no links = equal rank", Math.abs(noLinks.rank.a-1/3)<1e-9);
+console.log(`${pass} passed, ${fail} failed`); if(fail) process.exit(1);
